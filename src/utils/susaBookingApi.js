@@ -4,8 +4,8 @@
 // =====================================================
 
 // Replace this with your actual Google Apps Script URL
-const SUSA_API_URL = "https://script.google.com/macros/s/AKfycbwOCD4R2DvfACI7s00A_qAAx3OeOROibddlC5selPQLrCWFj22izog8-c6oqj_CuTys/exec";
-
+// const SUSA_API_URL = "https://script.google.com/macros/s/AKfycbwOCD4R2DvfACI7s00A_qAAx3OeOROibddlC5selPQLrCWFj22izog8-c6oqj_CuTys/exec";
+const SUSA_API_URL ="https://script.google.com/macros/s/AKfycbzZ7Zf-7G_DaH_uSUhQJ35G0nM5SJcJQ5b28lie_Rz3VI9nugkxOLR-No3RxkvSmMRD/exec";
 // =====================================================
 // GET AVAILABILITY
 // =====================================================
