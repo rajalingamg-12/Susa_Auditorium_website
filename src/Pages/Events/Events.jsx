@@ -106,7 +106,7 @@ const Events = () => {
             </p>
 
             <Link
-              to="/booking"
+              to="/booking-schedule"
               className="susa-events-primary-button"
             >
               Plan Your Event
@@ -180,7 +180,7 @@ const Events = () => {
 
                   <p>{event.text}</p>
 
-                  <Link to="/booking">
+                  <Link to="/booking-schedule">
                     Plan This Event
                     <FiArrowRight />
                   </Link>
@@ -335,7 +335,7 @@ const Events = () => {
             </div>
 
             <Link
-              to="/booking"
+              to="/booking-schedule"
               className="susa-events-cta-button"
             >
               Book Your Event

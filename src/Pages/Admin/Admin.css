@@ -853,3 +853,58 @@
     padding: 8px 10px;
   }
 }
+
+/* =========================================
+   WHATSAPP PAYMENT NOTIFICATION
+========================================= */
+
+.admin-whatsapp-payment {
+    margin-top: 20px;
+    padding: 18px;
+    background: #f0faf4;
+    border: 1px solid #ccebd8;
+    border-radius: 10px;
+}
+
+.admin-whatsapp-payment h4 {
+    margin: 0 0 8px;
+    color: #183d2b;
+    font-size: 16px;
+}
+
+.admin-whatsapp-payment p {
+    margin: 0 0 15px;
+    color: #617468;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.admin-whatsapp-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 12px 18px;
+    border: none;
+    border-radius: 7px;
+    background: #20a85a;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s ease;
+}
+
+.admin-whatsapp-btn:hover {
+    background: #168747;
+    transform: translateY(-2px);
+}
+
+.admin-whatsapp-btn svg {
+    font-size: 18px;
+}
+
+.admin-whatsapp-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}

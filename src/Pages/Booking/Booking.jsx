@@ -50,23 +50,17 @@ const formatDisplayDate = (date) => {
 
 /* =========================================================
    NORMALIZE API DATE
-
-   Supports:
-   2026-11-25
-   Wed Nov 25
-   ========================================================= */
+========================================================= */
 
 const normalizeApiDate = (value) => {
   if (!value) return "";
 
   const text = String(value).trim();
 
-  // Already in yyyy-MM-dd format
   if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
     return text;
   }
 
-  // Convert formats such as "Wed Nov 25"
   const match = text.match(
     /^(?:[A-Za-z]{3}\s+)?([A-Za-z]{3})\s+(\d{1,2})$/
   );
@@ -143,6 +137,9 @@ function Booking() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [availabilityLoading, setAvailabilityLoading] = useState(true);
   const [unavailableDates, setUnavailableDates] = useState([]);
+
+  // Stores the successful booking for the confirmation screen
+  const [confirmationBooking, setConfirmationBooking] = useState(null);
 
   /* =======================================================
      FETCH AVAILABILITY
@@ -277,7 +274,7 @@ function Booking() {
   };
 
   /* =======================================================
-     SUBMIT
+     SUBMIT BOOKING
   ======================================================= */
 
   const handleSubmit = async (event) => {
@@ -373,17 +370,13 @@ function Booking() {
         );
       }
 
-      // Navigate only after successful submission
-      navigate("/payment", {
-        state: {
-          booking: {
-            ...formData,
-            customerName: formData.customerName.trim(),
-            bookingId: response.bookingId || "",
-            bookingStatus: "Pending",
-            paymentStatus: "Unpaid",
-          },
-        },
+      // Show confirmation screen after successful submission
+      setConfirmationBooking({
+        ...formData,
+        customerName: formData.customerName.trim(),
+        bookingId: response.bookingId || "",
+        bookingStatus: "Pending",
+        paymentStatus: "Unpaid",
       });
 
     } catch (error) {
@@ -399,7 +392,176 @@ function Booking() {
   };
 
   /* =======================================================
-     RENDER
+     BOOKING SUCCESS / CONFIRMATION SCREEN
+  ======================================================= */
+
+  if (confirmationBooking) {
+    return (
+      <main className="susa-booking-page">
+
+        {/* HERO */}
+
+        <section className="susa-booking-hero">
+          <div className="susa-booking-hero-content">
+
+            <span className="susa-booking-eyebrow">
+              SUSA THIRUMAL AUDITORIUM
+            </span>
+
+            <h1>
+              Booking <span>Received!</span>
+            </h1>
+
+            <p>
+              Thank you for choosing SUSA Thirumal Auditorium.
+            </p>
+
+          </div>
+        </section>
+
+        {/* CONFIRMATION DETAILS */}
+
+        <section className="susa-booking-section">
+
+          <div className="susa-booking-container susa-booking-confirmation-container">
+            <div className="susa-booking-form-card">
+
+              <div className="susa-booking-form-heading">
+
+                <FiCheckCircle
+                  style={{
+                    fontSize: "55px",
+                    color: "#22a06b",
+                    marginBottom: "15px",
+                  }}
+                />
+
+                <span>BOOKING REQUEST SUCCESSFUL</span>
+
+                <h3>
+                  Thank You, {confirmationBooking.customerName}!
+                </h3>
+
+                <p>
+                  Your event booking request has been successfully submitted.
+                </p>
+
+              </div>
+
+              {/* BOOKING INFORMATION */}
+
+              <div className="susa-booking-result-card">
+
+                <div className="susa-booking-result-row">
+                  <span>BOOKING ID</span>
+                  <strong>
+                    {confirmationBooking.bookingId || "Not available"}
+                  </strong>
+                </div>
+
+                <div className="susa-booking-result-row">
+                  <span>CUSTOMER NAME</span>
+                  <strong>{confirmationBooking.customerName}</strong>
+                </div>
+
+                <div className="susa-booking-result-row">
+                  <span>REGISTERED PHONE</span>
+                  <strong>{confirmationBooking.phone}</strong>
+                </div>
+
+                <div className="susa-booking-result-row">
+                  <span>EVENT DATE</span>
+                  <strong>
+                    {formatDisplayDate(confirmationBooking.eventDate)}
+                  </strong>
+                </div>
+
+                <div className="susa-booking-result-row">
+                  <span>EVENT TYPE</span>
+                  <strong>{confirmationBooking.eventType}</strong>
+                </div>
+
+                <div className="susa-booking-result-row">
+                  <span>BOOKING STATUS</span>
+                  <strong className="susa-booking-pending-status">
+                    Pending Approval
+                  </strong>
+                </div>
+
+                <div className="susa-booking-result-row">
+                  <span>PAYMENT STATUS</span>
+                  <strong>Unpaid</strong>
+                </div>
+
+              </div>
+
+              {/* APPROVAL MESSAGE */}
+
+              <div className="susa-booking-confirmation">
+
+                <FiCheckCircle />
+
+                <p>
+                  Your booking is waiting for admin approval.
+                  You do not need to make any payment now.
+                  Once the admin approves your booking and confirms
+                  the amount, you can return to the Payment page
+                  using your Booking ID and registered phone number.
+                </p>
+
+              </div>
+
+              {/* PAYMENT PAGE */}
+
+              <button
+                type="button"
+                className="susa-booking-submit"
+                onClick={() =>
+                  navigate("/payment", {
+                    state: {
+                      booking: confirmationBooking,
+                    },
+                  })
+                }
+              >
+
+                <span>Continue to Payment</span>
+
+                <FiArrowRight />
+
+              </button>
+
+              {/* IMPORTANT INFORMATION */}
+
+              <p className="susa-booking-save-note">
+                <strong>Important:</strong> Please save your Booking ID
+                and registered phone number. You can use these details
+                to check your payment information later, even after
+                closing this page.
+              </p>
+
+              {/* HOME BUTTON */}
+
+              <button
+                type="button"
+                className="susa-booking-home-button"
+                onClick={() => navigate("/")}
+              >
+                Back to Home
+              </button>
+
+            </div>
+
+          </div>
+
+        </section>
+
+      </main>
+    );
+  }
+
+  /* =======================================================
+     NORMAL BOOKING FORM
   ======================================================= */
 
   return (
@@ -760,8 +922,9 @@ function Booking() {
 
                 <p>
                   Your selected date and booking details
-                  will be submitted to our booking database
-                  before proceeding.
+                  will be submitted to our booking database.
+                  No payment is required until your booking
+                  is approved by the admin.
                 </p>
 
               </div>
@@ -781,7 +944,7 @@ function Booking() {
                 <span>
                   {isSubmitting
                     ? "Submitting Booking..."
-                    : "Continue to Payment"}
+                    : "Submit Booking Request"}
                 </span>
 
                 <FiArrowRight />

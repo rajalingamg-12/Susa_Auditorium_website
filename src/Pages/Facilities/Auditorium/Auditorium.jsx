@@ -115,7 +115,7 @@ const Auditorium = () => {
             </p>
 
             <Link
-              to="/booking"
+              to="/booking-schedule"
               className="auditorium-primary-button"
             >
               Book Your Event
@@ -412,7 +412,7 @@ const Auditorium = () => {
                     {occasion.text}
                   </p>
 
-                  <Link to="/booking">
+                  <Link to="/booking-schedule">
                     Plan Your Event
                     <FiArrowRight />
                   </Link>
@@ -740,7 +740,7 @@ const Auditorium = () => {
 
 
             <Link
-              to="/booking"
+              to="/booking-schedule"
               className="auditorium-cta-button"
             >
               Check Availability

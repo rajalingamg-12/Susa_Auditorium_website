@@ -1602,3 +1602,349 @@
   }
 
 }
+
+/* =====================================================
+   WHATSAPP PAYMENT NOTIFICATION
+===================================================== */
+
+.admin-whatsapp-payment {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 22px;
+    padding: 20px;
+    background: #f0faf4;
+    border: 1px solid #ccebd8;
+    border-radius: 12px;
+    transition: all 0.3s ease;
+}
+
+.admin-whatsapp-payment:hover {
+    border-color: #20a85a;
+}
+
+.admin-whatsapp-payment h4 {
+    margin: 0 0 8px;
+    color: #183d2b;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.admin-whatsapp-payment p {
+    margin: 0;
+    color: #617468;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+/* WhatsApp Button */
+
+.admin-whatsapp-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: fit-content;
+    min-height: 44px;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    background: #20a85a;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(32, 168, 90, 0.15);
+    transition: all 0.3s ease;
+}
+
+.admin-whatsapp-btn:hover {
+    background: #168747;
+    box-shadow: 0 6px 16px rgba(32, 168, 90, 0.25);
+    transform: translateY(-2px);
+}
+
+.admin-whatsapp-btn:active {
+    transform: translateY(0);
+}
+
+.admin-whatsapp-btn svg {
+    width: 19px;
+    height: 19px;
+    flex-shrink: 0;
+}
+
+.admin-whatsapp-btn:focus-visible {
+    outline: 3px solid rgba(32, 168, 90, 0.35);
+    outline-offset: 3px;
+}
+
+/* Mobile Responsive */
+
+@media (max-width: 600px) {
+    .admin-whatsapp-payment {
+        padding: 15px;
+    }
+
+    .admin-whatsapp-btn {
+        width: 100%;
+        font-size: 13px;
+        padding: 12px;
+    }
+}
+
+/* =====================================================
+   OFFLINE PAYMENT CONFIRMATION
+   SUSA CHAMPAGNE GOLD THEME
+===================================================== */
+
+.susa-payment-success-card.susa-offline-confirmation-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+
+  margin: 22px 0;
+  padding: 0;
+
+  background: #ffffff;
+  border: 1px solid rgba(191, 157, 82, 0.35);
+  border-radius: 12px;
+  border-left: 4px solid #bf9d52;
+
+  overflow: hidden;
+
+  box-shadow: 0 12px 35px rgba(3, 16, 29, 0.07);
+
+  animation: susaOfflineFade 0.4s ease both;
+}
+
+/* HEADER */
+
+.susa-offline-confirmation-card .susa-offline-header {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+
+  padding: 28px 20px 24px;
+  margin: 0;
+
+  text-align: center;
+  border-bottom: 1px solid rgba(191, 157, 82, 0.2);
+}
+
+.susa-offline-check-icon {
+  width: 54px;
+  height: 54px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 50%;
+  background: rgba(191, 157, 82, 0.12);
+}
+
+.susa-offline-confirmation-card .susa-offline-check-icon svg {
+  width: 27px;
+  height: 27px;
+  margin: 0;
+  color: #987735;
+}
+
+.susa-offline-confirmation-card .susa-offline-header span {
+  color: #987735;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.susa-offline-confirmation-card .susa-offline-header strong {
+  color: #03101d;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.susa-offline-confirmation-card .susa-offline-header small {
+  color: #69717a;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* ADVANCE AMOUNT */
+
+.susa-offline-amount {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+
+  padding: 25px 15px;
+
+  background: linear-gradient(
+    135deg,
+    #f7f5ef,
+    #fffdf8
+  );
+
+  border-bottom: 1px solid rgba(191, 157, 82, 0.2);
+}
+
+.susa-offline-amount strong {
+  color: #987735;
+  font-size: clamp(30px, 5vw, 42px);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.susa-offline-amount span {
+  color: #69717a;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+/* INFORMATION SECTIONS */
+
+.susa-offline-confirmation-card .susa-offline-info {
+  display: block;
+  width: 100%;
+
+  padding: 22px 24px;
+  margin: 0;
+
+  border-bottom: 1px solid rgba(3, 16, 29, 0.08);
+}
+
+.susa-offline-section-label {
+  display: block;
+  margin-bottom: 10px;
+
+  color: #987735;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.susa-offline-confirmation-card .susa-offline-info h4 {
+  margin: 0 0 8px;
+
+  color: #03101d;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.susa-offline-confirmation-card .susa-offline-info p {
+  margin: 0;
+
+  color: #69717a;
+  font-size: 13px;
+  line-height: 1.8;
+  text-align: left;
+}
+
+/* BOOKING ID */
+
+.susa-offline-booking-id {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+
+  padding: 20px;
+
+  background: #03101d;
+}
+
+.susa-offline-booking-id span {
+  color: #f0d18a;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.susa-offline-booking-id strong {
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+/* ANIMATION */
+
+@keyframes susaOfflineFade {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+  .susa-payment-success-card.susa-offline-confirmation-card {
+    margin: 18px 0;
+  }
+
+  .susa-offline-confirmation-card .susa-offline-header {
+    padding: 23px 15px;
+  }
+
+  .susa-offline-confirmation-card .susa-offline-header strong {
+    font-size: 18px;
+  }
+
+  .susa-offline-confirmation-card .susa-offline-info {
+    padding: 19px 17px;
+  }
+
+  .susa-offline-amount {
+    padding: 22px 12px;
+  }
+
+  .susa-offline-amount strong {
+    font-size: 32px;
+  }
+}
+/* OFFLINE PAYMENT HOME BUTTON */
+
+.susa-offline-actions {
+  display: flex;
+  justify-content: center;
+  padding: 22px 20px;
+  background: #ffffff;
+}
+
+.susa-offline-home-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 13px 25px;
+  background: #03101d;
+  color: #f0d18a;
+  border: 1px solid #bf9d52;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.susa-offline-home-btn:hover {
+  background: #bf9d52;
+  color: #03101d;
+}

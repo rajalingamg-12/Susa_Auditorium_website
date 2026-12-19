@@ -171,7 +171,7 @@ const Facilities = () => {
             </p>
 
             <Link
-              to="/booking"
+              to="/booking-schedule"
               className="susa-fac-primary-button"
             >
               Plan Your Event
@@ -864,7 +864,7 @@ const Facilities = () => {
 
 
             <Link
-              to="/booking"
+              to="/booking-schedule"
               className="susa-fac-cta-button"
             >
               Book Your Event

@@ -1544,3 +1544,107 @@
 
   letter-spacing: 0.3px;
 }
+
+/* =========================================
+   BOOKING SUCCESS / CONFIRMATION
+========================================= */
+
+.susa-booking-result-card {
+  margin: 25px 0;
+  padding: 22px;
+  background: #f8f7fb;
+  border: 1px solid #e7e2ef;
+  border-radius: 12px;
+}
+
+.susa-booking-result-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 13px 0;
+  border-bottom: 1px solid #e8e4ed;
+}
+
+.susa-booking-result-row:last-child {
+  border-bottom: none;
+}
+
+.susa-booking-result-row span {
+  color: #777;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.susa-booking-result-row strong {
+  color: #172033;
+  font-size: 14px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.susa-booking-result-row .susa-booking-pending-status {
+  color: #c58a20;
+}
+
+.susa-booking-save-note {
+  margin: 20px 0;
+  color: #626262;
+  font-size: 14px;
+  line-height: 1.7;
+  text-align: center;
+}
+
+.susa-booking-home-button {
+  display: block;
+  margin: 15px auto 0;
+  padding: 12px 25px;
+  border: 1px solid #252039;
+  border-radius: 6px;
+  background: transparent;
+  color: #252039;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.3s ease;
+}
+
+.susa-booking-home-button:hover {
+  background: #252039;
+  color: #fff;
+}
+
+@media (max-width: 600px) {
+  .susa-booking-result-card {
+    padding: 15px;
+  }
+
+  .susa-booking-result-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .susa-booking-result-row strong {
+    text-align: left;
+  }
+}
+
+/* =========================================
+   CENTER BOOKING CONFIRMATION SCREEN
+========================================= */
+
+.susa-booking-confirmation-container {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center;
+  width: 100%;
+}
+
+.susa-booking-confirmation-container .susa-booking-form-card {
+  width: 100%;
+  max-width: 750px;
+  margin: 30px auto;
+  flex: 0 1 750px;
+}

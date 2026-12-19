@@ -25,7 +25,7 @@ const Footer = () => {
     { name: "Facilities", path: "/facilities" },
     { name: "Events", path: "/events" },
     { name: "Gallery", path: "/gallery" },
-    { name: "Book Now", path: "/booking" },
+    { name: "Book Now", path: "/booking-schedule" },
   ];
 
   const facilities = [

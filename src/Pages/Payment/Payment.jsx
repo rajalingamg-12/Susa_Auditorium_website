@@ -1,4 +1,4 @@
-// import React, { useMemo, useState } from "react";
+// import React, { useEffect, useMemo, useState } from "react";
 // import { useLocation, useNavigate } from "react-router-dom";
 // import {
 //   FiArrowLeft,
@@ -10,7 +10,14 @@
 //   FiPhone,
 //   FiShield,
 //   FiUser,
+//   FiSearch,
+//   FiCopy,
 // } from "react-icons/fi";
+
+// import {
+//   getPaymentDetails,
+//   submitPaymentReference,
+// } from "../../utils/susaBookingApi";
 
 // import "./Payment.css";
 
@@ -18,46 +25,53 @@
 //   const location = useLocation();
 //   const navigate = useNavigate();
 
-//   /* =========================================================
-//      BOOKING DATA
-//   ========================================================= */
-
 //   const booking = location.state?.booking || null;
 
 //   const searchParams = new URLSearchParams(location.search);
 //   const urlDate = searchParams.get("date");
 
-//   const eventDate = booking?.eventDate || urlDate || "";
+//   const [bookingId, setBookingId] = useState(
+//     booking?.bookingId || ""
+//   );
 
-//   /* =========================================================
-//      PAYMENT STATE
-//   ========================================================= */
+//   const [phone, setPhone] = useState(
+//     booking?.phone || ""
+//   );
+
+//   const [paymentDetails, setPaymentDetails] = useState(null);
 
 //   const [paymentMethod, setPaymentMethod] = useState("");
-//   const [onlineMethod, setOnlineMethod] = useState("");
-//   const [submitted, setSubmitted] = useState(false);
 
-//   const [paymentDetails, setPaymentDetails] = useState({
-//     upiId: "",
-//     cardNumber: "",
-//     cardHolder: "",
-//     expiry: "",
-//     cvv: "",
-//     bank: "",
-//   });
+//   const [transactionId, setTransactionId] = useState("");
 
-//   /* =========================================================
-//      FORMAT DATE
-//   ========================================================= */
+//   const [loading, setLoading] = useState(false);
+//   const [submitting, setSubmitting] = useState(false);
+
+//   const [error, setError] = useState("");
+//   const [successMessage, setSuccessMessage] = useState("");
+
+//   const [referenceSubmitted, setReferenceSubmitted] = useState(false);
+
+//   const [offlineSelected, setOfflineSelected] = useState(false);
+
+//   const eventDate =
+//     paymentDetails?.eventDate ||
+//     booking?.eventDate ||
+//     urlDate ||
+//     "";
 
 //   const formattedDate = useMemo(() => {
 //     if (!eventDate) {
 //       return "Date not selected";
 //     }
 
-//     return new Date(
-//       `${eventDate}T00:00:00`
-//     ).toLocaleDateString("en-IN", {
+//     const date = new Date(`${eventDate}T00:00:00`);
+
+//     if (Number.isNaN(date.getTime())) {
+//       return eventDate;
+//     }
+
+//     return date.toLocaleDateString("en-IN", {
 //       weekday: "long",
 //       day: "2-digit",
 //       month: "long",
@@ -65,62 +79,170 @@
 //     });
 //   }, [eventDate]);
 
-//   /* =========================================================
-//      PAYMENT DETAILS HANDLER
-//   ========================================================= */
-
-//   const handlePaymentDetailsChange = (event) => {
-//     const { name, value } = event.target;
-
-//     let updatedValue = value;
-
-//     /* CARD NUMBER */
-
-//     if (name === "cardNumber") {
-//       updatedValue = value
-//         .replace(/\D/g, "")
-//         .slice(0, 16)
-//         .replace(/(.{4})/g, "$1 ")
-//         .trim();
-//     }
-
-//     /* EXPIRY */
-
-//     if (name === "expiry") {
-//       updatedValue = value
-//         .replace(/\D/g, "")
-//         .slice(0, 4);
-
-//       if (updatedValue.length >= 3) {
-//         updatedValue =
-//           `${updatedValue.slice(0, 2)}/${updatedValue.slice(2)}`;
-//       }
-//     }
-
-//     /* CVV */
-
-//     if (name === "cvv") {
-//       updatedValue = value
-//         .replace(/\D/g, "")
-//         .slice(0, 3);
-//     }
-
-//     setPaymentDetails((previous) => ({
-//       ...previous,
-//       [name]: updatedValue,
-//     }));
+//   const formatAmount = (amount) => {
+//     return Number(amount || 0).toLocaleString("en-IN", {
+//       style: "currency",
+//       currency: "INR",
+//       minimumFractionDigits: 2,
+//     });
 //   };
 
 //   /* =========================================================
-//      HANDLE BACK
+//      AUTOMATIC BOOKING LOOKUP
+//   ========================================================= */
+
+//   useEffect(() => {
+//     if (booking?.bookingId && booking?.phone) {
+//       handleBookingLookup(
+//         booking.bookingId,
+//         booking.phone
+//       );
+//     }
+//     // Run automatic lookup when the page loads.
+//     // eslint-disable-next-line react-hooks/exhaustive-deps
+//   }, []);
+
+//   /* =========================================================
+//      LOOK UP BOOKING PAYMENT DETAILS
+//   ========================================================= */
+
+//   const handleBookingLookup = async (
+//     id = bookingId,
+//     mobile = phone
+//   ) => {
+//     if (!id.trim()) {
+//       setError("Please enter your Booking ID.");
+//       return;
+//     }
+
+//     if (!/^[0-9]{10}$/.test(mobile.trim())) {
+//       setError("Please enter your registered 10-digit phone number.");
+//       return;
+//     }
+
+//     setLoading(true);
+//     setError("");
+//     setSuccessMessage("");
+//     setPaymentDetails(null);
+//     setReferenceSubmitted(false);
+//     setPaymentMethod("");
+
+//     try {
+//       const result = await getPaymentDetails(
+//         id.trim(),
+//         mobile.trim()
+//       );
+
+//       setPaymentDetails(result);
+//       setBookingId(result.bookingId || id.trim());
+//       setPhone(mobile.trim());
+//     } catch (err) {
+//       setError(
+//         err.message ||
+//         "Unable to find your booking. Please check your Booking ID and phone number."
+//       );
+//     } finally {
+//       setLoading(false);
+//     }
+//   };
+
+//   /* =========================================================
+//      UPI PAYMENT LINK
+//   ========================================================= */
+
+//   const advanceAmount = Number(
+//     paymentDetails?.advanceAmount || 0
+//   );
+
+//   const totalAmount = Number(
+//     paymentDetails?.totalAmount || 0
+//   );
+
+//   const balanceAmount = Number(
+//     paymentDetails?.balanceAmount || 0
+//   );
+
+//   const upiLink = useMemo(() => {
+//     if (!paymentDetails || advanceAmount <= 0) {
+//       return "";
+//     }
+
+//     const params = new URLSearchParams({
+//       pa: "susmarriagehall@iob",
+//       pn: "S U S A THIRUMAL AUDITORIUM",
+//       am: advanceAmount.toFixed(2),
+//       cu: "INR",
+//       tn: `SUSA Booking ${paymentDetails.bookingId}`,
+//     });
+
+//     return `upi://pay?${params.toString()}`;
+//   }, [paymentDetails, advanceAmount]);
+
+//   /* =========================================================
+//      COPY UPI ID
+//   ========================================================= */
+
+//   const handleCopyUpi = async () => {
+//     try {
+//       await navigator.clipboard.writeText(
+//         "susmarriagehall@iob"
+//       );
+
+//       setSuccessMessage("UPI ID copied successfully.");
+//     } catch {
+//       setError("Unable to copy UPI ID. Please copy it manually.");
+//     }
+//   };
+
+//   /* =========================================================
+//      SUBMIT UPI TRANSACTION REFERENCE
+//   ========================================================= */
+
+//   const handleSubmitReference = async () => {
+//     if (!transactionId.trim()) {
+//       setError("Please enter your UPI transaction reference number.");
+//       return;
+//     }
+
+//     if (transactionId.trim().length < 6) {
+//       setError("Please enter a valid transaction reference number.");
+//       return;
+//     }
+
+//     setSubmitting(true);
+//     setError("");
+//     setSuccessMessage("");
+
+//     try {
+//       await submitPaymentReference(
+//         paymentDetails.bookingId,
+//         phone.trim(),
+//         transactionId.trim()
+//       );
+
+//       setReferenceSubmitted(true);
+
+//       setSuccessMessage(
+//         "Your transaction reference has been submitted. Payment is pending admin verification."
+//       );
+//     } catch (err) {
+//       setError(
+//         err.message ||
+//         "Unable to submit your transaction reference. Please try again."
+//       );
+//     } finally {
+//       setSubmitting(false);
+//     }
+//   };
+
+//   /* =========================================================
+//      BACK BUTTON
 //   ========================================================= */
 
 //   const handleBack = () => {
 //     if (booking) {
 //       navigate("/booking", {
-//         state: {
-//           booking,
-//         },
+//         state: { booking },
 //       });
 
 //       return;
@@ -134,274 +256,18 @@
 //   };
 
 //   /* =========================================================
-//      HANDLE ONLINE PAYMENT VALIDATION
-//   ========================================================= */
-
-//   const validateOnlinePayment = () => {
-//     if (!onlineMethod) {
-//       alert("Please select an online payment method.");
-//       return false;
-//     }
-
-//     /* UPI */
-
-//     if (onlineMethod === "upi") {
-//       if (!paymentDetails.upiId.trim()) {
-//         alert("Please enter your UPI ID.");
-//         return false;
-//       }
-
-//       if (!paymentDetails.upiId.includes("@")) {
-//         alert("Please enter a valid UPI ID.");
-//         return false;
-//       }
-//     }
-
-//     /* CREDIT / DEBIT CARD */
-
-//     if (
-//       onlineMethod === "credit-card" ||
-//       onlineMethod === "debit-card"
-//     ) {
-//       const cardNumber =
-//         paymentDetails.cardNumber.replace(/\s/g, "");
-
-//       if (cardNumber.length !== 16) {
-//         alert("Please enter a valid 16-digit card number.");
-//         return false;
-//       }
-
-//       if (!paymentDetails.cardHolder.trim()) {
-//         alert("Please enter the card holder name.");
-//         return false;
-//       }
-
-//       if (!/^\d{2}\/\d{2}$/.test(paymentDetails.expiry)) {
-//         alert("Please enter a valid expiry date.");
-//         return false;
-//       }
-
-//       if (paymentDetails.cvv.length !== 3) {
-//         alert("Please enter a valid 3-digit CVV.");
-//         return false;
-//       }
-//     }
-
-//     /* NET BANKING */
-
-//     if (onlineMethod === "net-banking") {
-//       if (!paymentDetails.bank) {
-//         alert("Please select your bank.");
-//         return false;
-//       }
-//     }
-
-//     return true;
-//   };
-
-//   /* =========================================================
-//      HANDLE PAYMENT
-//   ========================================================= */
-
-//   const handlePayment = () => {
-//     if (!paymentMethod) {
-//       alert("Please select a payment method.");
-//       return;
-//     }
-
-//     if (paymentMethod === "online") {
-//       const valid = validateOnlinePayment();
-
-//       if (!valid) {
-//         return;
-//       }
-//     }
-
-//     /*
-//       FRONTEND DEMO ONLY
-
-//       Real online payment requires a secure
-//       payment gateway/backend.
-//     */
-
-//     setSubmitted(true);
-//   };
-
-//   /* =========================================================
-//      NO BOOKING DETAILS
-//   ========================================================= */
-
-//   if (!booking && !eventDate) {
-//     return (
-//       <main className="susa-payment-page">
-
-//         <section className="susa-payment-empty">
-
-//           <div className="susa-payment-empty-icon">
-//             <FiCalendar />
-//           </div>
-
-//           <span>
-//             BOOKING INFORMATION
-//           </span>
-
-//           <h1>
-//             No Booking
-//             <strong>Selected</strong>
-//           </h1>
-
-//           <p>
-//             Please select an available date and
-//             complete your booking details before
-//             continuing to payment.
-//           </p>
-
-//           <button
-//             type="button"
-//             onClick={() => navigate("/booking-schedule")}
-//             className="susa-payment-primary"
-//           >
-//             <span>
-//               Choose Booking Date
-//             </span>
-
-//             <FiArrowRight />
-//           </button>
-
-//         </section>
-
-//       </main>
-//     );
-//   }
-
-//   /* =========================================================
-//      SUCCESS SCREEN
-//   ========================================================= */
-
-//   if (submitted) {
-//     return (
-//       <main className="susa-payment-page">
-
-//         <section className="susa-payment-success">
-
-//           <div className="susa-payment-success-icon">
-//             <FiCheckCircle />
-//           </div>
-
-//           <span className="susa-payment-success-label">
-//             BOOKING REQUEST RECEIVED
-//           </span>
-
-//           <h1>
-//             Thank You
-//             <strong>
-//               {booking?.customerName || "Guest"}
-//             </strong>
-//           </h1>
-
-//           <p>
-//             Your booking request has been recorded
-//             for the selected date.
-//           </p>
-
-//           <div className="susa-payment-success-card">
-
-//             <div>
-//               <FiCalendar />
-
-//               <span>
-//                 Event Date
-//               </span>
-
-//               <strong>
-//                 {formattedDate}
-//               </strong>
-//             </div>
-
-//             <div>
-//               <FiUser />
-
-//               <span>
-//                 Event Type
-//               </span>
-
-//               <strong>
-//                 {booking?.eventType || "Event Booking"}
-//               </strong>
-//             </div>
-
-//             <div>
-//               <FiCreditCard />
-
-//               <span>
-//                 Payment Method
-//               </span>
-
-//               <strong>
-//                 {paymentMethod === "online"
-//                   ? onlineMethod === "upi"
-//                     ? "UPI"
-//                     : onlineMethod === "credit-card"
-//                       ? "Credit Card"
-//                       : onlineMethod === "debit-card"
-//                         ? "Debit Card"
-//                         : onlineMethod === "net-banking"
-//                           ? "Net Banking"
-//                           : "Online Advance Payment"
-//                   : "Visit & Pay Offline"}
-//               </strong>
-//             </div>
-
-//           </div>
-
-//           <div className="susa-payment-success-actions">
-
-//             <button
-//               type="button"
-//               onClick={() => navigate("/")}
-//               className="susa-payment-primary"
-//             >
-//               <span>
-//                 Back to Home
-//               </span>
-
-//               <FiArrowRight />
-//             </button>
-
-//             <button
-//               type="button"
-//               onClick={() => navigate("/booking-schedule")}
-//               className="susa-payment-secondary"
-//             >
-//               Book Another Date
-//             </button>
-
-//           </div>
-
-//         </section>
-
-//       </main>
-//     );
-//   }
-
-//   /* =========================================================
-//      MAIN PAYMENT PAGE
+//      MAIN PAGE
 //   ========================================================= */
 
 //   return (
 //     <main className="susa-payment-page">
 
-//       {/* =====================================================
-//           HERO
-//       ===================================================== */}
+//       {/* HERO */}
 
 //       <section className="susa-payment-hero">
-
 //         <div className="susa-payment-hero-content">
 
-//           <span>
-//             SUSA THIRUMAL AUDITORIUM
-//           </span>
+//           <span>SUSA THIRUMAL AUDITORIUM</span>
 
 //           <h1>
 //             Complete Your
@@ -409,152 +275,111 @@
 //           </h1>
 
 //           <p>
-//             Review your event details and choose
-//             your preferred payment option.
+//             Check your booking details and complete
+//             your advance payment.
 //           </p>
 
 //         </div>
-
 //       </section>
 
-//       {/* =====================================================
-//           MAIN SECTION
-//       ===================================================== */}
+//       {/* MAIN SECTION */}
 
 //       <section className="susa-payment-section">
 
 //         <div className="susa-payment-container">
 
-//           {/* =================================================
-//               LEFT SIDE
-//           ================================================= */}
+//           {/* LEFT SIDE */}
 
 //           <div className="susa-payment-details">
 
 //             <span className="susa-payment-label">
-//               BOOKING SUMMARY
+//               BOOKING PAYMENT
 //             </span>
 
 //             <h2>
-//               Your Event
+//               Your Booking
 //               <strong>Details</strong>
 //             </h2>
 
 //             <div className="susa-payment-summary">
 
 //               <div className="susa-summary-item">
-
 //                 <div className="susa-summary-icon">
 //                   <FiCalendar />
 //                 </div>
 
 //                 <div>
-//                   <span>
-//                     EVENT DATE
-//                   </span>
-
-//                   <strong>
-//                     {formattedDate}
-//                   </strong>
+//                   <span>EVENT DATE</span>
+//                   <strong>{formattedDate}</strong>
 //                 </div>
-
 //               </div>
 
 //               <div className="susa-summary-item">
-
 //                 <div className="susa-summary-icon">
 //                   <FiUser />
 //                 </div>
 
 //                 <div>
-//                   <span>
-//                     CUSTOMER
-//                   </span>
-
+//                   <span>CUSTOMER</span>
 //                   <strong>
-//                     {booking?.customerName || "Guest"}
+//                     {paymentDetails?.customerName ||
+//                       booking?.customerName ||
+//                       "Guest"}
 //                   </strong>
 //                 </div>
-
 //               </div>
 
 //               <div className="susa-summary-item">
-
 //                 <div className="susa-summary-icon">
 //                   <FiCalendar />
 //                 </div>
 
 //                 <div>
-//                   <span>
-//                     EVENT TYPE
-//                   </span>
-
+//                   <span>EVENT TYPE</span>
 //                   <strong>
-//                     {booking?.eventType ||
+//                     {paymentDetails?.eventType ||
+//                       booking?.eventType ||
 //                       "Event Booking"}
 //                   </strong>
 //                 </div>
-
 //               </div>
 
-//               {booking?.guestCount && (
+//               {(paymentDetails?.bookingId || booking?.bookingId) && (
 //                 <div className="susa-summary-item">
-
 //                   <div className="susa-summary-icon">
-//                     <FiUser />
+//                     <FiCheckCircle />
 //                   </div>
 
 //                   <div>
-//                     <span>
-//                       EXPECTED GUESTS
-//                     </span>
-
+//                     <span>BOOKING ID</span>
 //                     <strong>
-//                       {booking.guestCount}
+//                       {paymentDetails?.bookingId ||
+//                         booking?.bookingId}
 //                     </strong>
 //                   </div>
-
 //                 </div>
 //               )}
 
 //             </div>
 
-//             {/* =================================================
-//                 CONTACT
-//             ================================================= */}
-
 //             <div className="susa-payment-contact">
 
-//               <span>
-//                 BOOKING CONTACT
-//               </span>
+//               <span>BOOKING CONTACT</span>
 
 //               <div>
 //                 <FiPhone />
-
 //                 <strong>
-//                   {booking?.phone ||
-//                     "Phone number provided"}
+//                   {paymentDetails?.phone ||
+//                     booking?.phone ||
+//                     phone ||
+//                     "Phone number"}
 //                 </strong>
 //               </div>
 
 //               {booking?.email && (
 //                 <div>
 //                   <FiCreditCard />
-
-//                   <strong>
-//                     {booking.email}
-//                   </strong>
-//                 </div>
-//               )}
-
-//               {booking?.address && (
-//                 <div>
-//                   <FiMapPin />
-
-//                   <strong>
-//                     {booking.address}
-//                   </strong>
+//                   <strong>{booking.email}</strong>
 //                 </div>
 //               )}
 
@@ -566,537 +391,372 @@
 //               className="susa-payment-back"
 //             >
 //               <FiArrowLeft />
-
-//               <span>
-//                 Back to Booking Details
-//               </span>
+//               <span>Back to Booking Details</span>
 //             </button>
 
 //           </div>
 
-//           {/* =================================================
-//               RIGHT SIDE
-//           ================================================= */}
+//           {/* RIGHT SIDE */}
 
 //           <div className="susa-payment-card">
 
 //             <div className="susa-payment-card-heading">
 
-//               <span>
-//                 PAYMENT OPTIONS
-//               </span>
+//               <span>PAYMENT PORTAL</span>
 
-//               <h3>
-//                 Choose How to Pay
-//               </h3>
+//               <h3>Find Your Booking</h3>
 
 //               <p>
-//                 Select your preferred payment method
-//                 to continue.
+//                 Enter your Booking ID and registered
+//                 phone number to view your payment details.
 //               </p>
 
 //             </div>
 
-//             {/* =================================================
-//                 ONLINE PAYMENT
-//             ================================================= */}
+//             {/* BOOKING LOOKUP */}
 
-//             <button
-//               type="button"
-//               className={`susa-payment-method ${
-//                 paymentMethod === "online"
-//                   ? "active"
-//                   : ""
-//               }`}
-//               onClick={() => {
-//                 setPaymentMethod("online");
-//                 setOnlineMethod("");
-//               }}
-//             >
+//             <div className="susa-payment-fields">
 
-//               <div className="susa-payment-method-icon">
-//                 <FiCreditCard />
-//               </div>
+//               <label htmlFor="payment-booking-id">
+//                 Booking ID
+//               </label>
 
-//               <div className="susa-payment-method-content">
+//               <input
+//                 id="payment-booking-id"
+//                 type="text"
+//                 value={bookingId}
+//                 onChange={(e) => setBookingId(e.target.value)}
+//                 placeholder="Enter your Booking ID"
+//               />
 
-//                 <strong>
-//                   Pay Advance Online
-//                 </strong>
+//               <label htmlFor="payment-phone">
+//                 Registered Phone Number
+//               </label>
 
-//                 <p>
-//                   Make your booking advance payment
-//                   securely online.
-//                 </p>
+//               <input
+//                 id="payment-phone"
+//                 type="tel"
+//                 value={phone}
+//                 maxLength={10}
+//                 onChange={(e) =>
+//                   setPhone(e.target.value.replace(/\D/g, ""))
+//                 }
+//                 placeholder="Enter 10-digit phone number"
+//               />
 
-//                 <small>
-//                   Credit Card • Debit Card • UPI • Net Banking
-//                 </small>
+//               <button
+//                 type="button"
+//                 className="susa-payment-continue"
+//                 onClick={() => handleBookingLookup()}
+//                 disabled={loading}
+//               >
+//                 <span>
+//                   {loading ? "Checking Booking..." : "Find Booking"}
+//                 </span>
+//                 <FiSearch />
+//               </button>
 
-//               </div>
+//             </div>
 
-//               <span className="susa-payment-radio">
-//                 {paymentMethod === "online" && (
-//                   <span />
-//                 )}
-//               </span>
+//             {/* ERROR */}
 
-//             </button>
+//             {error && (
+//               <p className="susa-payment-note" role="alert">
+//                 {error}
+//               </p>
+//             )}
 
-//             {/* =================================================
-//                 ONLINE PAYMENT OPTIONS
-//             ================================================= */}
+//             {/* SUCCESS MESSAGE */}
 
-//             {paymentMethod === "online" && (
+//             {successMessage && (
+//               <p className="susa-payment-note" role="status">
+//                 {successMessage}
+//               </p>
+//             )}
+
+//             {/* PAYMENT DETAILS */}
+
+//             {paymentDetails && (
 //               <div className="susa-online-payment-panel">
 
 //                 <div className="susa-online-payment-title">
-
-//                   <span>
-//                     ONLINE PAYMENT
-//                   </span>
+//                   <span>BOOKING STATUS</span>
 
 //                   <strong>
-//                     Select Payment Type
+//                     {paymentDetails.bookingStatus}
 //                   </strong>
-
 //                 </div>
 
-//                 {/* UPI */}
+//                 <div className="susa-summary-item">
+//                   <div>
+//                     <span>TOTAL BOOKING AMOUNT</span>
+//                     <strong>
+//                       {formatAmount(totalAmount)}
+//                     </strong>
+//                   </div>
+//                 </div>
 
-//                 <button
-//                   type="button"
-//                   className={`susa-online-option ${
-//                     onlineMethod === "upi"
-//                       ? "active"
-//                       : ""
-//                   }`}
-//                   onClick={() =>
-//                     setOnlineMethod("upi")
-//                   }
-//                 >
+//                 <div className="susa-summary-item">
+//                   <div>
+//                     <span>ADVANCE PAYMENT (50%)</span>
+//                     <strong>
+//                       {formatAmount(advanceAmount)}
+//                     </strong>
+//                   </div>
+//                 </div>
 
-//                   <span className="susa-online-option-radio">
-//                     {onlineMethod === "upi" && (
-//                       <span />
-//                     )}
-//                   </span>
+//                 <div className="susa-summary-item">
+//                   <div>
+//                     <span>BALANCE AMOUNT (50%)</span>
+//                     <strong>
+//                       {formatAmount(balanceAmount)}
+//                     </strong>
+//                   </div>
+//                 </div>
+
+//                 {/* PAYMENT STATUS */}
+
+//                 <div className="susa-payment-security">
+//                   <FiShield />
 
 //                   <div>
 //                     <strong>
-//                       UPI
+//                       Payment Status
 //                     </strong>
 
-//                     <small>
-//                       Google Pay • PhonePe • Paytm • BHIM
-//                     </small>
+//                     <p>
+//                       {paymentDetails.paymentStatus || "Unpaid"}
+//                     </p>
 //                   </div>
+//                 </div>
 
-//                 </button>
+//                 {/* ALREADY SUBMITTED */}
 
-//                 {onlineMethod === "upi" && (
-//                   <div className="susa-payment-fields">
+//                 {(
+//                   referenceSubmitted ||
+//                   paymentDetails.paymentStatus === "Pending Verification" ||
+//                   paymentDetails.paymentStatus === "Advance Paid"
+//                 ) ? (
+//                   <div className="susa-payment-success-card">
 
-//                     <label>
-//                       UPI ID
+//                     <div>
+//                       <FiCheckCircle />
 
-//                       <input
-//                         type="text"
-//                         name="upiId"
-//                         value={paymentDetails.upiId}
-//                         onChange={handlePaymentDetailsChange}
-//                         placeholder="example@upi"
-//                         autoComplete="off"
-//                       />
+//                       <span>PAYMENT UPDATE</span>
 
-//                     </label>
-
-//                   </div>
-//                 )}
-
-//                 {/* CREDIT CARD */}
-
-//                 <button
-//                   type="button"
-//                   className={`susa-online-option ${
-//                     onlineMethod === "credit-card"
-//                       ? "active"
-//                       : ""
-//                   }`}
-//                   onClick={() =>
-//                     setOnlineMethod("credit-card")
-//                   }
-//                 >
-
-//                   <span className="susa-online-option-radio">
-//                     {onlineMethod === "credit-card" && (
-//                       <span />
-//                     )}
-//                   </span>
-
-//                   <div>
-//                     <strong>
-//                       Credit Card
-//                     </strong>
-
-//                     <small>
-//                       Visa • Mastercard • RuPay
-//                     </small>
-//                   </div>
-
-//                 </button>
-
-//                 {onlineMethod === "credit-card" && (
-//                   <div className="susa-payment-fields">
-
-//                     <label>
-//                       Card Number
-
-//                       <input
-//                         type="text"
-//                         name="cardNumber"
-//                         value={paymentDetails.cardNumber}
-//                         onChange={handlePaymentDetailsChange}
-//                         placeholder="1234 5678 9012 3456"
-//                         inputMode="numeric"
-//                         autoComplete="cc-number"
-//                       />
-
-//                     </label>
-
-//                     <label>
-//                       Card Holder Name
-
-//                       <input
-//                         type="text"
-//                         name="cardHolder"
-//                         value={paymentDetails.cardHolder}
-//                         onChange={handlePaymentDetailsChange}
-//                         placeholder="Name on card"
-//                         autoComplete="cc-name"
-//                       />
-
-//                     </label>
-
-//                     <div className="susa-payment-field-row">
-
-//                       <label>
-//                         Expiry Date
-
-//                         <input
-//                           type="text"
-//                           name="expiry"
-//                           value={paymentDetails.expiry}
-//                           onChange={handlePaymentDetailsChange}
-//                           placeholder="MM/YY"
-//                           inputMode="numeric"
-//                           autoComplete="cc-exp"
-//                         />
-
-//                       </label>
-
-//                       <label>
-//                         CVV
-
-//                         <input
-//                           type="password"
-//                           name="cvv"
-//                           value={paymentDetails.cvv}
-//                           onChange={handlePaymentDetailsChange}
-//                           placeholder="•••"
-//                           inputMode="numeric"
-//                           autoComplete="cc-csc"
-//                         />
-
-//                       </label>
-
+//                       <strong>
+//                         {referenceSubmitted
+//                           ? "Pending Verification"
+//                           : paymentDetails.paymentStatus}
+//                       </strong>
 //                     </div>
 
+//                     <p>
+//                       {paymentDetails.paymentStatus === "Advance Paid"
+//                         ? "Your advance payment has been verified by the auditorium administration."
+//                         : "Your transaction reference has been submitted. The administration will verify the payment with the bank."}
+//                     </p>
+
 //                   </div>
-//                 )}
+//                 ) : (
+//                   <>
+//                     {/* UPI OPTION */}
 
-//                 {/* DEBIT CARD */}
+//                     <button
+//                       type="button"
+//                       className={`susa-payment-method ${
+//                         paymentMethod === "upi" ? "active" : ""
+//                       }`}
+//                       onClick={() => {
+//                         setPaymentMethod("upi");
+//                         setOfflineSelected(false);
+//                       }}
+//                     >
+//                       <div className="susa-payment-method-icon">
+//                         <FiCreditCard />
+//                       </div>
 
-//                 <button
-//                   type="button"
-//                   className={`susa-online-option ${
-//                     onlineMethod === "debit-card"
-//                       ? "active"
-//                       : ""
-//                   }`}
-//                   onClick={() =>
-//                     setOnlineMethod("debit-card")
-//                   }
-//                 >
+//                       <div className="susa-payment-method-content">
+//                         <strong>Pay Advance Through UPI</strong>
 
-//                   <span className="susa-online-option-radio">
-//                     {onlineMethod === "debit-card" && (
-//                       <span />
+//                         <p>
+//                           Pay using Google Pay, PhonePe,
+//                           Paytm or any UPI application.
+//                         </p>
+
+//                         <small>Indian Overseas Bank</small>
+//                       </div>
+
+//                       <span className="susa-payment-radio">
+//                         {paymentMethod === "upi" && <span />}
+//                       </span>
+//                     </button>
+
+//                     {/* UPI PAYMENT PANEL */}
+
+//                     {paymentMethod === "upi" && (
+//                       <div className="susa-online-payment-panel">
+
+//                         <div className="susa-online-payment-title">
+//                           <span>UPI PAYMENT DETAILS</span>
+//                           <strong>Pay Your Advance</strong>
+//                         </div>
+
+//                         <div className="susa-payment-success-card">
+//                           <div>
+//                             <span>AMOUNT TO PAY</span>
+//                             <strong>
+//                               {formatAmount(advanceAmount)}
+//                             </strong>
+//                           </div>
+//                         </div>
+
+//                         <div className="susa-payment-fields">
+
+//                           <label>UPI ID</label>
+
+//                           <div>
+//                             <strong>susmarriagehall@iob</strong>
+
+//                             <button
+//                               type="button"
+//                               onClick={handleCopyUpi}
+//                               aria-label="Copy UPI ID"
+//                             >
+//                               <FiCopy />
+//                             </button>
+//                           </div>
+
+//                           <label>Account Name</label>
+
+//                           <strong>
+//                             S U S A THIRUMAL AUDITORIUM
+//                           </strong>
+
+//                           <label>Bank</label>
+
+//                           <strong>Indian Overseas Bank</strong>
+
+//                         </div>
+
+//                         <a
+//                           href={upiLink}
+//                           className="susa-payment-continue"
+//                         >
+//                           <span>Open UPI Payment App</span>
+//                           <FiArrowRight />
+//                         </a>
+
+//                         <p className="susa-payment-note">
+//                           Check the displayed payee name and amount
+//                           in your UPI app before confirming payment.
+//                           Never share your UPI PIN or OTP.
+//                         </p>
+
+//                         {/* TRANSACTION REFERENCE */}
+
+//                         <div className="susa-payment-fields">
+
+//                           <label htmlFor="upi-transaction-id">
+//                             UPI Transaction Reference / UTR
+//                           </label>
+
+//                           <input
+//                             id="upi-transaction-id"
+//                             type="text"
+//                             value={transactionId}
+//                             onChange={(e) =>
+//                               setTransactionId(e.target.value)
+//                             }
+//                             placeholder="Enter transaction reference number"
+//                           />
+
+//                           <button
+//                             type="button"
+//                             className="susa-payment-continue"
+//                             onClick={handleSubmitReference}
+//                             disabled={submitting}
+//                           >
+//                             <span>
+//                               {submitting
+//                                 ? "Submitting..."
+//                                 : "Submit Transaction Reference"}
+//                             </span>
+
+//                             <FiArrowRight />
+//                           </button>
+
+//                         </div>
+
+//                         <p className="susa-payment-note">
+//                           Submitting your reference does not mean
+//                           payment is confirmed. The admin will
+//                           verify it against the bank transaction.
+//                         </p>
+
+//                       </div>
 //                     )}
-//                   </span>
 
-//                   <div>
-//                     <strong>
-//                       Debit Card
-//                     </strong>
+//                     {/* OFFLINE PAYMENT */}
 
-//                     <small>
-//                       Visa • Mastercard • RuPay
-//                     </small>
-//                   </div>
+//                     <button
+//                       type="button"
+//                       className={`susa-payment-method ${
+//                         paymentMethod === "offline" ? "active" : ""
+//                       }`}
+//                       onClick={() => {
+//                         setPaymentMethod("offline");
+//                         setOfflineSelected(true);
+//                       }}
+//                     >
+//                       <div className="susa-payment-method-icon">
+//                         <FiMapPin />
+//                       </div>
 
-//                 </button>
+//                       <div className="susa-payment-method-content">
+//                         <strong>Visit & Pay Offline</strong>
 
-//                 {onlineMethod === "debit-card" && (
-//                   <div className="susa-payment-fields">
+//                         <p>
+//                           Visit the SUSA office to complete
+//                           your advance payment.
+//                         </p>
 
-//                     <label>
-//                       Card Number
+//                         <small>Cash • UPI • Bank Transfer</small>
+//                       </div>
 
-//                       <input
-//                         type="text"
-//                         name="cardNumber"
-//                         value={paymentDetails.cardNumber}
-//                         onChange={handlePaymentDetailsChange}
-//                         placeholder="1234 5678 9012 3456"
-//                         inputMode="numeric"
-//                         autoComplete="cc-number"
-//                       />
+//                       <span className="susa-payment-radio">
+//                         {paymentMethod === "offline" && <span />}
+//                       </span>
+//                     </button>
 
-//                     </label>
-
-//                     <label>
-//                       Card Holder Name
-
-//                       <input
-//                         type="text"
-//                         name="cardHolder"
-//                         value={paymentDetails.cardHolder}
-//                         onChange={handlePaymentDetailsChange}
-//                         placeholder="Name on card"
-//                         autoComplete="cc-name"
-//                       />
-
-//                     </label>
-
-//                     <div className="susa-payment-field-row">
-
-//                       <label>
-//                         Expiry Date
-
-//                         <input
-//                           type="text"
-//                           name="expiry"
-//                           value={paymentDetails.expiry}
-//                           onChange={handlePaymentDetailsChange}
-//                           placeholder="MM/YY"
-//                           inputMode="numeric"
-//                           autoComplete="cc-exp"
-//                         />
-
-//                       </label>
-
-//                       <label>
-//                         CVV
-
-//                         <input
-//                           type="password"
-//                           name="cvv"
-//                           value={paymentDetails.cvv}
-//                           onChange={handlePaymentDetailsChange}
-//                           placeholder="•••"
-//                           inputMode="numeric"
-//                           autoComplete="cc-csc"
-//                         />
-
-//                       </label>
-
-//                     </div>
-
-//                   </div>
-//                 )}
-
-//                 {/* NET BANKING */}
-
-//                 <button
-//                   type="button"
-//                   className={`susa-online-option ${
-//                     onlineMethod === "net-banking"
-//                       ? "active"
-//                       : ""
-//                   }`}
-//                   onClick={() =>
-//                     setOnlineMethod("net-banking")
-//                   }
-//                 >
-
-//                   <span className="susa-online-option-radio">
-//                     {onlineMethod === "net-banking" && (
-//                       <span />
+//                     {offlineSelected && (
+//                       <p className="susa-payment-note">
+//                         Please contact the auditorium office
+//                         to arrange your offline advance payment.
+//                         Your payment will be confirmed only
+//                         after the administration verifies it.
+//                       </p>
 //                     )}
-//                   </span>
-
-//                   <div>
-//                     <strong>
-//                       Net Banking
-//                     </strong>
-
-//                     <small>
-//                       Select your bank and continue
-//                     </small>
-//                   </div>
-
-//                 </button>
-
-//                 {onlineMethod === "net-banking" && (
-//                   <div className="susa-payment-fields">
-
-//                     <label>
-//                       Select Bank
-
-//                       <select
-//                         name="bank"
-//                         value={paymentDetails.bank}
-//                         onChange={handlePaymentDetailsChange}
-//                       >
-//                         <option value="">
-//                           Choose your bank
-//                         </option>
-
-//                         <option value="sbi">
-//                           State Bank of India
-//                         </option>
-
-//                         <option value="hdfc">
-//                           HDFC Bank
-//                         </option>
-
-//                         <option value="icici">
-//                           ICICI Bank
-//                         </option>
-
-//                         <option value="axis">
-//                           Axis Bank
-//                         </option>
-
-//                         <option value="kotak">
-//                           Kotak Mahindra Bank
-//                         </option>
-
-//                         <option value="canara">
-//                           Canara Bank
-//                         </option>
-
-//                         <option value="other">
-//                           Other Bank
-//                         </option>
-//                       </select>
-
-//                     </label>
-
-//                   </div>
+//                   </>
 //                 )}
 
 //               </div>
 //             )}
 
-//             {/* =================================================
-//                 OFFLINE
-//             ================================================= */}
-
-//             <button
-//               type="button"
-//               className={`susa-payment-method ${
-//                 paymentMethod === "offline"
-//                   ? "active"
-//                   : ""
-//               }`}
-//               onClick={() => {
-//                 setPaymentMethod("offline");
-//                 setOnlineMethod("");
-//               }}
-//             >
-
-//               <div className="susa-payment-method-icon">
-//                 <FiMapPin />
-//               </div>
-
-//               <div className="susa-payment-method-content">
-
-//                 <strong>
-//                   Visit & Pay Offline
-//                 </strong>
-
-//                 <p>
-//                   Visit the SUSA office and complete
-//                   your booking payment directly.
-//                 </p>
-
-//                 <small>
-//                   Cash • UPI • Other Available Methods
-//                 </small>
-
-//               </div>
-
-//               <span className="susa-payment-radio">
-//                 {paymentMethod === "offline" && (
-//                   <span />
-//                 )}
-//               </span>
-
-//             </button>
-
-//             {/* =================================================
-//                 SECURITY
-//             ================================================= */}
+//             {/* SECURITY */}
 
 //             <div className="susa-payment-security">
-
 //               <FiShield />
 
 //               <div>
-
-//                 <strong>
-//                   Secure Booking
-//                 </strong>
+//                 <strong>Secure Booking</strong>
 
 //                 <p>
-//                   Your booking details are handled
-//                   securely.
+//                   Payment confirmation is handled by
+//                   the SUSA administration.
 //                 </p>
-
 //               </div>
-
 //             </div>
-
-//             {/* =================================================
-//                 CONTINUE
-//             ================================================= */}
-
-//             <button
-//               type="button"
-//               onClick={handlePayment}
-//               className="susa-payment-continue"
-//             >
-
-//               <span>
-//                 {paymentMethod === "online"
-//                   ? "Continue to Online Payment"
-//                   : paymentMethod === "offline"
-//                     ? "Confirm Offline Booking"
-//                     : "Select Payment Method"}
-//               </span>
-
-//               <FiArrowRight />
-
-//             </button>
-
-//             <p className="susa-payment-note">
-//               Payment processing is currently
-//               frontend-only. Connect your payment
-//               gateway/backend before accepting real
-//               payments.
-//             </p>
 
 //           </div>
 
@@ -1110,8 +770,10 @@
 
 // export default Payment;
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { QRCodeSVG } from "qrcode.react";
+
 import {
   FiArrowLeft,
   FiArrowRight,
@@ -1122,7 +784,15 @@ import {
   FiPhone,
   FiShield,
   FiUser,
+  FiSearch,
+  FiCopy,
+  FiSmartphone,
 } from "react-icons/fi";
+
+import {
+  getPaymentDetails,
+  submitPaymentReference,
+} from "../../utils/susaBookingApi";
 
 import "./Payment.css";
 
@@ -1130,38 +800,44 @@ function Payment() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  /* =========================================================
-     BOOKING DATA
-  ========================================================= */
-
   const booking = location.state?.booking || null;
 
   const searchParams = new URLSearchParams(location.search);
   const urlDate = searchParams.get("date");
+  const urlBookingId = searchParams.get("bookingId") || "";
 
-  const eventDate = booking?.eventDate || urlDate || "";
+  const [bookingId, setBookingId] = useState(
+    booking?.bookingId || urlBookingId
+  );
 
-  /* =========================================================
-     PAYMENT STATE
-  ========================================================= */
-
+  const [phone, setPhone] = useState(booking?.phone || "");
+  const [paymentDetails, setPaymentDetails] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState("");
-  const [onlineMethod, setOnlineMethod] = useState("");
-  const [submitted, setSubmitted] = useState(false);
+  const [transactionId, setTransactionId] = useState("");
 
+  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
-  /* =========================================================
-     FORMAT DATE
-  ========================================================= */
+  const [error, setError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+
+  const [referenceSubmitted, setReferenceSubmitted] = useState(false);
+  const [offlineSelected, setOfflineSelected] = useState(false);
+
+  const eventDate =
+    paymentDetails?.eventDate ||
+    booking?.eventDate ||
+    urlDate ||
+    "";
 
   const formattedDate = useMemo(() => {
-    if (!eventDate) {
-      return "Date not selected";
-    }
+    if (!eventDate) return "Date not selected";
 
-    return new Date(
-      `${eventDate}T00:00:00`
-    ).toLocaleDateString("en-IN", {
+    const date = new Date(`${eventDate}T00:00:00`);
+
+    if (Number.isNaN(date.getTime())) return eventDate;
+
+    return date.toLocaleDateString("en-IN", {
       weekday: "long",
       day: "2-digit",
       month: "long",
@@ -1169,18 +845,173 @@ function Payment() {
     });
   }, [eventDate]);
 
-  /* =========================================================
-     HANDLE BACK
-  ========================================================= */
+  const formatAmount = (amount) => {
+    return Number(amount || 0).toLocaleString("en-IN", {
+      style: "currency",
+      currency: "INR",
+      minimumFractionDigits: 2,
+    });
+  };
+
+  /* =========================================
+     AUTOMATIC BOOKING LOOKUP
+  ========================================= */
+
+  useEffect(() => {
+    if (booking?.bookingId && booking?.phone) {
+      handleBookingLookup(booking.bookingId, booking.phone);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /* =========================================
+     BOOKING LOOKUP
+  ========================================= */
+
+  const handleBookingLookup = async (
+    id = bookingId,
+    mobile = phone
+  ) => {
+    if (!id.trim()) {
+      setError("Please enter your Booking ID.");
+      return;
+    }
+
+    if (!/^[0-9]{10}$/.test(mobile.trim())) {
+      setError("Please enter your registered 10-digit phone number.");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    setSuccessMessage("");
+    setPaymentDetails(null);
+    setReferenceSubmitted(false);
+    setPaymentMethod("");
+    setOfflineSelected(false);
+
+    try {
+      const result = await getPaymentDetails(
+        id.trim(),
+        mobile.trim()
+      );
+
+      setPaymentDetails(result);
+      setBookingId(result.bookingId || id.trim());
+      setPhone(mobile.trim());
+    } catch (err) {
+      setError(
+        err.message ||
+        "Unable to find your booking. Please check your Booking ID and phone number."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /* =========================================
+     PAYMENT AMOUNTS
+  ========================================= */
+
+  const advanceAmount = Number(
+    paymentDetails?.advanceAmount || 0
+  );
+
+  const totalAmount = Number(
+    paymentDetails?.totalAmount || 0
+  );
+
+  const balanceAmount = Number(
+    paymentDetails?.balanceAmount || 0
+  );
+
+  /* =========================================
+     DYNAMIC UPI PAYMENT LINK AND QR DATA
+  ========================================= */
+
+  const upiLink = useMemo(() => {
+    if (!paymentDetails || advanceAmount <= 0) {
+      return "";
+    }
+
+    const params = new URLSearchParams({
+      pa: "susmarriagehall@iob",
+      pn: "S U S A THIRUMAL AUDITORIUM",
+      am: advanceAmount.toFixed(2),
+      cu: "INR",
+      tn: `SUSA Booking ${paymentDetails.bookingId}`,
+    });
+
+    return `upi://pay?${params.toString()}`;
+  }, [paymentDetails, advanceAmount]);
+
+  /* =========================================
+     COPY UPI ID
+  ========================================= */
+
+  const handleCopyUpi = async () => {
+    try {
+      await navigator.clipboard.writeText(
+        "susmarriagehall@iob"
+      );
+
+      setSuccessMessage("UPI ID copied successfully.");
+      setError("");
+    } catch {
+      setError("Unable to copy UPI ID. Please copy it manually.");
+    }
+  };
+
+  /* =========================================
+     SUBMIT TRANSACTION REFERENCE
+  ========================================= */
+
+  const handleSubmitReference = async () => {
+    if (!transactionId.trim()) {
+      setError("Please enter your UPI transaction reference number.");
+      return;
+    }
+
+    if (transactionId.trim().length < 6) {
+      setError("Please enter a valid transaction reference number.");
+      return;
+    }
+
+    setSubmitting(true);
+    setError("");
+    setSuccessMessage("");
+
+    try {
+      await submitPaymentReference(
+        paymentDetails.bookingId,
+        phone.trim(),
+        transactionId.trim()
+      );
+
+      setReferenceSubmitted(true);
+
+      setSuccessMessage(
+        "Your transaction reference has been submitted. Payment is pending admin verification."
+      );
+    } catch (err) {
+      setError(
+        err.message ||
+        "Unable to submit your transaction reference. Please try again."
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  /* =========================================
+     BACK BUTTON
+  ========================================= */
 
   const handleBack = () => {
     if (booking) {
       navigate("/booking", {
-        state: {
-          booking,
-        },
+        state: { booking },
       });
-
       return;
     }
 
@@ -1191,208 +1022,16 @@ function Payment() {
     );
   };
 
-  /* =========================================================
-     HANDLE PAYMENT
-  ========================================================= */
-
-  const handlePayment = () => {
-    if (!paymentMethod) {
-      alert("Please select a payment method.");
-      return;
-    }
-
-    if (paymentMethod === "online" && !onlineMethod) {
-      alert("Please select an online payment type.");
-      return;
-    }
-
-    /* DEMO: No real payment is processed here. */
-    setSubmitted(true);
-  };
-
-  /* =========================================================
-     NO BOOKING DETAILS
-  ========================================================= */
-
-  if (!booking && !eventDate) {
-    return (
-      <main className="susa-payment-page">
-
-        <section className="susa-payment-empty">
-
-          <div className="susa-payment-empty-icon">
-            <FiCalendar />
-          </div>
-
-          <span>
-            BOOKING INFORMATION
-          </span>
-
-          <h1>
-            No Booking
-            <strong>Selected</strong>
-          </h1>
-
-          <p>
-            Please select an available date and
-            complete your booking details before
-            continuing to payment.
-          </p>
-
-          <button
-            type="button"
-            onClick={() => navigate("/booking-schedule")}
-            className="susa-payment-primary"
-          >
-            <span>
-              Choose Booking Date
-            </span>
-
-            <FiArrowRight />
-          </button>
-
-        </section>
-
-      </main>
-    );
-  }
-
-  /* =========================================================
-     SUCCESS SCREEN
-  ========================================================= */
-
-  if (submitted) {
-    return (
-      <main className="susa-payment-page">
-
-        <section className="susa-payment-success">
-
-          <div className="susa-payment-success-icon">
-            <FiCheckCircle />
-          </div>
-
-          <span className="susa-payment-success-label">
-            BOOKING REQUEST RECEIVED
-          </span>
-
-          <h1>
-            Thank You
-            <strong>
-              {booking?.customerName || "Guest"}
-            </strong>
-          </h1>
-
-          <p>
-            Your booking request has been received. Payment has not been processed on this demo page.
-          </p>
-
-          <div className="susa-payment-success-card">
-
-            <div>
-              <FiCalendar />
-
-              <span>
-                Event Date
-              </span>
-
-              <strong>
-                {formattedDate}
-              </strong>
-            </div>
-
-            <div>
-              <FiUser />
-
-              <span>
-                Event Type
-              </span>
-
-              <strong>
-                {booking?.eventType || "Event Booking"}
-              </strong>
-            </div>
-
-            <div>
-              <FiCreditCard />
-
-              <span>
-                Payment Method
-              </span>
-
-              <strong>
-                {paymentMethod === "online"
-                  ? onlineMethod === "upi"
-                    ? "UPI"
-                    : onlineMethod === "credit-card"
-                      ? "Credit Card"
-                      : onlineMethod === "debit-card"
-                        ? "Debit Card"
-                        : onlineMethod === "net-banking"
-                          ? "Net Banking"
-                          : "Online Advance Payment"
-                  : "Visit & Pay Offline"}
-              </strong>
-            </div>
-
-          </div>
-
-          {booking?.bookingId && (
-            <div className="susa-payment-success-card">
-              <div>
-                <span>Booking ID</span>
-                <strong>{booking.bookingId}</strong>
-              </div>
-            </div>
-          )}
-
-          <div className="susa-payment-success-actions">
-
-            <button
-              type="button"
-              onClick={() => navigate("/")}
-              className="susa-payment-primary"
-            >
-              <span>
-                Back to Home
-              </span>
-
-              <FiArrowRight />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigate("/booking-schedule")}
-              className="susa-payment-secondary"
-            >
-              Book Another Date
-            </button>
-
-          </div>
-
-        </section>
-
-      </main>
-    );
-  }
-
-  /* =========================================================
-     MAIN PAYMENT PAGE
-  ========================================================= */
+  /* =========================================
+     MAIN PAGE
+  ========================================= */
 
   return (
     <main className="susa-payment-page">
 
-      {/* =====================================================
-          HERO
-      ===================================================== */}
-
       <section className="susa-payment-hero">
-
         <div className="susa-payment-hero-content">
-
-          <span>
-            SUSA THIRUMAL AUDITORIUM
-          </span>
+          <span>SUSA THIRUMAL AUDITORIUM</span>
 
           <h1>
             Complete Your
@@ -1400,167 +1039,108 @@ function Payment() {
           </h1>
 
           <p>
-            Review your event details and choose
-            your preferred payment option.
+            Check your booking details and complete
+            your advance payment.
           </p>
-
         </div>
-
       </section>
 
-      {/* =====================================================
-          MAIN SECTION
-      ===================================================== */}
-
       <section className="susa-payment-section">
-
         <div className="susa-payment-container">
 
-          {/* =================================================
-              LEFT SIDE
-          ================================================= */}
+          {/* LEFT SIDE */}
 
           <div className="susa-payment-details">
 
             <span className="susa-payment-label">
-              BOOKING SUMMARY
+              BOOKING PAYMENT
             </span>
 
             <h2>
-              Your Event
+              Your Booking
               <strong>Details</strong>
             </h2>
 
             <div className="susa-payment-summary">
 
               <div className="susa-summary-item">
-
                 <div className="susa-summary-icon">
                   <FiCalendar />
                 </div>
 
                 <div>
-                  <span>
-                    EVENT DATE
-                  </span>
-
-                  <strong>
-                    {formattedDate}
-                  </strong>
+                  <span>EVENT DATE</span>
+                  <strong>{formattedDate}</strong>
                 </div>
-
               </div>
 
               <div className="susa-summary-item">
-
                 <div className="susa-summary-icon">
                   <FiUser />
                 </div>
 
                 <div>
-                  <span>
-                    CUSTOMER
-                  </span>
-
+                  <span>CUSTOMER</span>
                   <strong>
-                    {booking?.customerName || "Guest"}
+                    {paymentDetails?.customerName ||
+                      booking?.customerName ||
+                      "Guest"}
                   </strong>
                 </div>
-
               </div>
 
               <div className="susa-summary-item">
-
                 <div className="susa-summary-icon">
                   <FiCalendar />
                 </div>
 
                 <div>
-                  <span>
-                    EVENT TYPE
-                  </span>
-
+                  <span>EVENT TYPE</span>
                   <strong>
-                    {booking?.eventType ||
+                    {paymentDetails?.eventType ||
+                      booking?.eventType ||
                       "Event Booking"}
                   </strong>
                 </div>
-
               </div>
 
-              {booking?.guestCount && (
+              {(paymentDetails?.bookingId || booking?.bookingId) && (
                 <div className="susa-summary-item">
-
                   <div className="susa-summary-icon">
-                    <FiUser />
+                    <FiCheckCircle />
                   </div>
 
                   <div>
-                    <span>
-                      EXPECTED GUESTS
-                    </span>
-
+                    <span>BOOKING ID</span>
                     <strong>
-                      {booking.guestCount}
+                      {paymentDetails?.bookingId ||
+                        booking?.bookingId}
                     </strong>
                   </div>
-
                 </div>
               )}
 
             </div>
 
-            {booking?.bookingId && (
-              <div className="susa-summary-item">
-                <div className="susa-summary-icon">
-                  <FiCheckCircle />
-                </div>
-                <div>
-                  <span>BOOKING ID</span>
-                  <strong>{booking.bookingId}</strong>
-                </div>
-              </div>
-            )}
-
-            {/* =================================================
-                CONTACT
-            ================================================= */}
-
             <div className="susa-payment-contact">
-
-              <span>
-                BOOKING CONTACT
-              </span>
+              <span>BOOKING CONTACT</span>
 
               <div>
                 <FiPhone />
-
                 <strong>
-                  {booking?.phone ||
-                    "Phone number provided"}
+                  {paymentDetails?.phone ||
+                    booking?.phone ||
+                    phone ||
+                    "Phone number"}
                 </strong>
               </div>
 
               {booking?.email && (
                 <div>
                   <FiCreditCard />
-
-                  <strong>
-                    {booking.email}
-                  </strong>
+                  <strong>{booking.email}</strong>
                 </div>
               )}
-
-              {booking?.address && (
-                <div>
-                  <FiMapPin />
-
-                  <strong>
-                    {booking.address}
-                  </strong>
-                </div>
-              )}
-
             </div>
 
             <button
@@ -1569,226 +1149,474 @@ function Payment() {
               className="susa-payment-back"
             >
               <FiArrowLeft />
-
-              <span>
-                Back to Booking Details
-              </span>
+              <span>Back to Booking Details</span>
             </button>
 
           </div>
 
-          {/* =================================================
-              RIGHT SIDE
-          ================================================= */}
+          {/* RIGHT SIDE */}
 
           <div className="susa-payment-card">
 
             <div className="susa-payment-card-heading">
+              <span>PAYMENT PORTAL</span>
 
-              <span>
-                PAYMENT OPTIONS
-              </span>
-
-              <h3>
-                Choose How to Pay
-              </h3>
+              <h3>Find Your Booking</h3>
 
               <p>
-                Select your preferred payment method
-                to continue.
+                Enter your Booking ID and registered
+                phone number to view your payment details.
               </p>
+            </div>
+
+            {/* BOOKING LOOKUP */}
+
+            <div className="susa-payment-fields">
+
+              <label htmlFor="payment-booking-id">
+                Booking ID
+              </label>
+
+              <input
+                id="payment-booking-id"
+                type="text"
+                value={bookingId}
+                onChange={(e) => setBookingId(e.target.value)}
+                placeholder="Enter your Booking ID"
+              />
+
+              <label htmlFor="payment-phone">
+                Registered Phone Number
+              </label>
+
+              <input
+                id="payment-phone"
+                type="tel"
+                value={phone}
+                maxLength={10}
+                onChange={(e) =>
+                  setPhone(e.target.value.replace(/\D/g, ""))
+                }
+                placeholder="Enter 10-digit phone number"
+              />
+
+              <button
+                type="button"
+                className="susa-payment-continue"
+                onClick={() => handleBookingLookup()}
+                disabled={loading}
+              >
+                <span>
+                  {loading ? "Checking Booking..." : "Find Booking"}
+                </span>
+                <FiSearch />
+              </button>
 
             </div>
 
-            {/* =================================================
-                ONLINE PAYMENT
-            ================================================= */}
+            {error && (
+              <p className="susa-payment-note" role="alert">
+                {error}
+              </p>
+            )}
 
-            <button
-              type="button"
-              className={`susa-payment-method ${
-                paymentMethod === "online"
-                  ? "active"
-                  : ""
-              }`}
-              onClick={() => {
-                setPaymentMethod("online");
-                setOnlineMethod("");
-              }}
-            >
+            {successMessage && (
+              <p className="susa-payment-note" role="status">
+                {successMessage}
+              </p>
+            )}
 
-              <div className="susa-payment-method-icon">
-                <FiCreditCard />
-              </div>
+            {/* PAYMENT DETAILS */}
 
-              <div className="susa-payment-method-content">
-
-                <strong>
-                  Pay Advance Online
-                </strong>
-
-                <p>
-                  Make your booking advance payment
-                  securely online.
-                </p>
-
-                <small>
-                  Credit Card • Debit Card • UPI • Net Banking
-                </small>
-
-              </div>
-
-              <span className="susa-payment-radio">
-                {paymentMethod === "online" && (
-                  <span />
-                )}
-              </span>
-
-            </button>
-
-            {/* =================================================
-                ONLINE PAYMENT OPTIONS (DEMO)
-            ================================================= */}
-
-            {paymentMethod === "online" && (
+            {paymentDetails && (
               <div className="susa-online-payment-panel">
+
                 <div className="susa-online-payment-title">
-                  <span>ONLINE PAYMENT</span>
-                  <strong>Select Payment Type</strong>
+                  <span>BOOKING STATUS</span>
+                  <strong>{paymentDetails.bookingStatus}</strong>
                 </div>
 
-                {["upi", "credit-card", "debit-card", "net-banking"].map((method) => (
-                  <button
-                    key={method}
-                    type="button"
-                    className={`susa-online-option ${onlineMethod === method ? "active" : ""}`}
-                    onClick={() => setOnlineMethod(method)}
-                  >
-                    <span className="susa-online-option-radio">
-                      {onlineMethod === method && <span />}
-                    </span>
-                    <div>
-                      <strong>
-                        {method === "upi" ? "UPI" :
-                         method === "credit-card" ? "Credit Card" :
-                         method === "debit-card" ? "Debit Card" : "Net Banking"}
-                      </strong>
-                      <small>
-                        {method === "upi" ? "Google Pay • PhonePe • Paytm • BHIM" :
-                         method === "net-banking" ? "Bank payment" : "Card payment"}
-                      </small>
-                    </div>
-                  </button>
-                ))}
+                <div className="susa-summary-item">
+                  <div>
+                    <span>TOTAL BOOKING AMOUNT</span>
+                    <strong>{formatAmount(totalAmount)}</strong>
+                  </div>
+                </div>
 
-                <p className="susa-payment-note">
-                  Online payments are not active yet. This is a selection demo only;
-                  no payment details are collected and no money will be charged.
-                </p>
+                <div className="susa-summary-item">
+                  <div>
+                    <span>ADVANCE PAYMENT (50%)</span>
+                    <strong>{formatAmount(advanceAmount)}</strong>
+                  </div>
+                </div>
+
+                <div className="susa-summary-item">
+                  <div>
+                    <span>BALANCE AMOUNT (50%)</span>
+                    <strong>{formatAmount(balanceAmount)}</strong>
+                  </div>
+                </div>
+
+                <div className="susa-payment-security">
+                  <FiShield />
+
+                  <div>
+                    <strong>Payment Status</strong>
+                    <p>{paymentDetails.paymentStatus || "Unpaid"}</p>
+                  </div>
+                </div>
+
+                {/* ALREADY SUBMITTED */}
+
+                {(
+                  referenceSubmitted ||
+                  paymentDetails.paymentStatus === "Pending Verification" ||
+                  paymentDetails.paymentStatus === "Advance Paid"
+                ) ? (
+                  <div className="susa-payment-success-card">
+
+                    <div>
+                      <FiCheckCircle />
+                      <span>PAYMENT UPDATE</span>
+
+                      <strong>
+                        {referenceSubmitted
+                          ? "Pending Verification"
+                          : paymentDetails.paymentStatus}
+                      </strong>
+                    </div>
+
+                    <p>
+                      {paymentDetails.paymentStatus === "Advance Paid"
+                        ? "Your advance payment has been verified by the auditorium administration."
+                        : "Your transaction reference has been submitted. The administration will verify the payment with the bank."}
+                    </p>
+
+                  </div>
+                ) : (
+                  <>
+
+                    {/* UPI OPTION */}
+
+                    <button
+                      type="button"
+                      className={`susa-payment-method ${paymentMethod === "upi" ? "active" : ""
+                        }`}
+                      onClick={() => {
+                        setPaymentMethod("upi");
+                        setOfflineSelected(false);
+                      }}
+                    >
+                      <div className="susa-payment-method-icon">
+                        <FiCreditCard />
+                      </div>
+
+                      <div className="susa-payment-method-content">
+                        <strong>Pay Advance Through UPI</strong>
+
+                        <p>
+                          Scan the QR code or pay using
+                          Google Pay, PhonePe, Paytm or another UPI app.
+                        </p>
+
+                        <small>Indian Overseas Bank</small>
+                      </div>
+
+                      <span className="susa-payment-radio">
+                        {paymentMethod === "upi" && <span />}
+                      </span>
+                    </button>
+
+                    {/* DYNAMIC UPI QR CODE */}
+
+                    {paymentMethod === "upi" && (
+                      <div className="susa-online-payment-panel">
+
+                        <div className="susa-online-payment-title">
+                          <span>UPI PAYMENT</span>
+                          <strong>Scan & Pay</strong>
+                        </div>
+
+                        <div className="susa-payment-success-card">
+                          <div>
+                            <span>AMOUNT TO PAY</span>
+                            <strong>
+                              {formatAmount(advanceAmount)}
+                            </strong>
+                          </div>
+                        </div>
+
+                        <div
+                          style={{
+                            background: "#ffffff",
+                            padding: "22px",
+                            borderRadius: "14px",
+                            display: "flex",
+                            flexDirection: "column",
+                            alignItems: "center",
+                            gap: "14px",
+                            margin: "20px auto",
+                            maxWidth: "290px",
+                            border: "1px solid #e5e5e5",
+                          }}
+                        >
+                          {upiLink && (
+                            <QRCodeSVG
+                              value={upiLink}
+                              size={220}
+                              level="M"
+                              includeMargin={true}
+                              bgColor="#ffffff"
+                              fgColor="#000000"
+                            />
+                          )}
+
+                          <strong
+                            style={{
+                              color: "#172033",
+                              textAlign: "center",
+                            }}
+                          >
+                            Scan using any UPI app
+                          </strong>
+
+                          <span
+                            style={{
+                              color: "#666666",
+                              fontSize: "12px",
+                              textAlign: "center",
+                            }}
+                          >
+                            PhonePe · Google Pay · Paytm · BHIM
+                          </span>
+                        </div>
+
+                        <p className="susa-payment-note">
+                          Open your UPI application on another
+                          mobile device and scan this QR code.
+                        </p>
+
+                        {/* UPI DETAILS */}
+
+                        <div className="susa-payment-fields">
+
+                          <label>UPI ID</label>
+
+                          <div>
+                            <strong>susmarriagehall@iob</strong>
+
+                            <button
+                              type="button"
+                              onClick={handleCopyUpi}
+                              aria-label="Copy UPI ID"
+                            >
+                              <FiCopy />
+                            </button>
+                          </div>
+
+                          <label>Account Name</label>
+
+                          <strong>
+                            S U S A THIRUMAL AUDITORIUM
+                          </strong>
+
+                          <label>Bank</label>
+
+                          <strong>Indian Overseas Bank</strong>
+
+                        </div>
+
+                        {/* MOBILE UPI APP OPTION */}
+
+                        <a
+                          href={upiLink}
+                          className="susa-payment-continue"
+                        >
+                          <FiSmartphone />
+                          <span>Open UPI Payment App</span>
+                          <FiArrowRight />
+                        </a>
+
+                        <p className="susa-payment-note">
+                          If you are viewing this page on the same
+                          phone you use for UPI, tap Open UPI Payment
+                          App instead of scanning the QR code.
+                        </p>
+
+                        <p className="susa-payment-note">
+                          Before paying, verify the payee name and
+                          amount in your UPI app. Never share your
+                          UPI PIN or OTP.
+                        </p>
+
+                        {/* TRANSACTION REFERENCE */}
+
+                        <div className="susa-payment-fields">
+
+                          <label htmlFor="upi-transaction-id">
+                            UPI Transaction Reference / UTR
+                          </label>
+
+                          <input
+                            id="upi-transaction-id"
+                            type="text"
+                            value={transactionId}
+                            onChange={(e) =>
+                              setTransactionId(e.target.value)
+                            }
+                            placeholder="Enter transaction reference number"
+                          />
+
+                          <button
+                            type="button"
+                            className="susa-payment-continue"
+                            onClick={handleSubmitReference}
+                            disabled={submitting}
+                          >
+                            <span>
+                              {submitting
+                                ? "Submitting..."
+                                : "Submit Transaction Reference"}
+                            </span>
+
+                            <FiArrowRight />
+                          </button>
+
+                        </div>
+
+                        <p className="susa-payment-note">
+                          Your payment is not confirmed just by
+                          submitting the reference. The admin will
+                          verify it against the bank transaction.
+                        </p>
+
+                      </div>
+                    )}
+
+                    {/* OFFLINE PAYMENT */}
+
+                    <button
+                      type="button"
+                      className={`susa-payment-method ${paymentMethod === "offline" ? "active" : ""
+                        }`}
+                      onClick={() => {
+                        setPaymentMethod("offline");
+                        setOfflineSelected(true);
+                      }}
+                    >
+                      <div className="susa-payment-method-icon">
+                        <FiMapPin />
+                      </div>
+
+                      <div className="susa-payment-method-content">
+                        <strong>Visit & Pay Offline</strong>
+
+                        <p>
+                          Visit the SUSA office to complete
+                          your advance payment.
+                        </p>
+
+                        <small>Cash • UPI • Bank Transfer</small>
+                      </div>
+
+                      <span className="susa-payment-radio">
+                        {paymentMethod === "offline" && <span />}
+                      </span>
+                    </button>
+
+
+                    {offlineSelected && (
+                      <div className="susa-payment-success-card susa-offline-confirmation-card">
+
+                        {/* HEADER */}
+                        <div className="susa-offline-header">
+                          <div className="susa-offline-check-icon">
+                            <FiCheckCircle />
+                          </div>
+
+                          <span>PAYMENT OPTION SELECTED</span>
+
+                          <strong>Offline Payment Selected</strong>
+
+                          <small>Your offline payment option has been confirmed.</small>
+                        </div>
+
+                        {/* ADVANCE AMOUNT */}
+                        <div className="susa-offline-amount">
+                          <strong>{formatAmount(advanceAmount)}</strong>
+                          <span>ADVANCE PAYMENT AMOUNT</span>
+                        </div>
+
+                        {/* NEXT STEPS */}
+                        <div className="susa-offline-info">
+                          <span className="susa-offline-section-label">
+                            NEXT STEPS
+                          </span>
+
+                          <h4>Visit SUSA Auditorium Office</h4>
+
+                          <p>
+                            Pay your advance amount using Cash, UPI or Bank Transfer.
+                          </p>
+                        </div>
+
+                        {/* VERIFICATION */}
+                        <div className="susa-offline-info">
+                          <span className="susa-offline-section-label">
+                            PAYMENT VERIFICATION
+                          </span>
+
+                          <p>
+                            Your booking payment will be confirmed only after
+                            the auditorium administration receives and verifies
+                            your payment.
+                          </p>
+                        </div>
+
+                        {/* BOOKING ID */}
+                        <div className="susa-offline-booking-id">
+                          <span>BOOKING ID</span>
+
+                          <strong>
+                            {paymentDetails?.bookingId}
+                          </strong>
+                        </div>
+                        <div className="susa-offline-actions">
+                          <button
+                            type="button"
+                            className="susa-offline-home-btn"
+                            onClick={() => navigate("/")}
+                          >
+                            <FiArrowLeft />
+                            Go Back to Home
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+
               </div>
             )}
 
-            {/* =================================================
-                OFFLINE
-            ================================================= */}
-
-            <button
-              type="button"
-              className={`susa-payment-method ${
-                paymentMethod === "offline"
-                  ? "active"
-                  : ""
-              }`}
-              onClick={() => {
-                setPaymentMethod("offline");
-                setOnlineMethod("");
-              }}
-            >
-
-              <div className="susa-payment-method-icon">
-                <FiMapPin />
-              </div>
-
-              <div className="susa-payment-method-content">
-
-                <strong>
-                  Visit & Pay Offline
-                </strong>
-
-                <p>
-                  Visit the SUSA office and complete
-                  your booking payment directly.
-                </p>
-
-                <small>
-                  Cash • UPI • Other Available Methods
-                </small>
-
-              </div>
-
-              <span className="susa-payment-radio">
-                {paymentMethod === "offline" && (
-                  <span />
-                )}
-              </span>
-
-            </button>
-
-            {/* =================================================
-                SECURITY
-            ================================================= */}
+            {/* SECURITY */}
 
             <div className="susa-payment-security">
-
               <FiShield />
 
               <div>
-
-                <strong>
-                  Secure Booking
-                </strong>
+                <strong>Secure Booking</strong>
 
                 <p>
-                  Your booking details are handled
-                  securely.
+                  Payment confirmation is handled by
+                  the SUSA administration.
                 </p>
-
               </div>
-
             </div>
 
-            {/* =================================================
-                CONTINUE
-            ================================================= */}
-
-            <button
-              type="button"
-              onClick={handlePayment}
-              className="susa-payment-continue"
-            >
-
-              <span>
-                {paymentMethod === "online"
-                  ? "Continue to Online Payment"
-                  : paymentMethod === "offline"
-                    ? "Confirm Offline Booking"
-                    : "Select Payment Method"}
-              </span>
-
-              <FiArrowRight />
-
-            </button>
-
-            <p className="susa-payment-note">
-              This page is a demo. No online payment is processed or collected.
-            </p>
-
           </div>
-
         </div>
-
       </section>
-
     </main>
   );
 }

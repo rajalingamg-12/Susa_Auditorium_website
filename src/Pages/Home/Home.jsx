@@ -684,7 +684,7 @@ const Home = () => {
 
 
                         <Link
-                            to="/booking"
+                            to="/booking-schedule"
                             className="occasions-top-link"
                         >
                             Plan Your Event
@@ -729,7 +729,7 @@ const Home = () => {
                                     </p>
 
                                     <Link
-                                        to="/booking"
+                                        to="/booking-schedule"
                                         className="occasion-link"
                                     >
                                         Enquire Now

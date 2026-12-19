@@ -82,7 +82,7 @@ const Parking = () => {
             </p>
 
             <Link
-              to="/booking"
+              to="/booking-schedule"
               className="susa-park-primary-button"
             >
               Plan Your Event
@@ -438,7 +438,7 @@ const Parking = () => {
             </div>
 
             <Link
-              to="/booking"
+              to="/booking-schedule"
               className="susa-park-cta-button"
             >
               Book Your Event
